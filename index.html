@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICICAF Server - Access Restricted</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-green: #00ff41;
+            --neon-red: #ff0040;
+            --neon-cyan: #00f0ff;
+            --dark-bg: #0a0a0f;
+            --panel-bg: rgba(0, 255, 65, 0.03);
+            --border-green: rgba(0, 255, 65, 0.15);
+        }
+
+        body {
+            background: var(--dark-bg);
+            color: var(--neon-green);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ── Matrix rain background ── */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.06;
+            pointer-events: none;
+        }
+
+        /* ── Scanline overlay ── */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.15) 2px,
+                rgba(0, 0, 0, 0.15) 4px
+            );
+        }
+
+        /* ── Main container ── */
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* ── Top bar ── */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            border: 1px solid var(--border-green);
+            background: var(--panel-bg);
+            margin-bottom: 30px;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .top-bar .status {
+            color: var(--neon-red);
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* ── Skull SVG ── */
+        .skull-container {
+            position: relative;
+            margin: 20px 0 30px;
+        }
+
+        .skull-svg {
+            width: 150px;
+            height: 150px;
+            filter: drop-shadow(0 0 20px rgba(0, 255, 65, 0.4))
+                    drop-shadow(0 0 60px rgba(0, 255, 65, 0.15));
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+
+        .skull-svg .skull-outline {
+            fill: none;
+            stroke: var(--neon-green);
+            stroke-width: 2;
+        }
+
+        .skull-svg .skull-fill {
+            fill: rgba(0, 255, 65, 0.05);
+        }
+
+        .skull-svg .eye {
+            fill: var(--neon-red);
+            animation: eye-flicker 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                filter: drop-shadow(0 0 20px rgba(0, 255, 65, 0.4))
+                        drop-shadow(0 0 60px rgba(0, 255, 65, 0.15));
+            }
+            50% {
+                filter: drop-shadow(0 0 35px rgba(0, 255, 65, 0.6))
+                        drop-shadow(0 0 90px rgba(0, 255, 65, 0.25));
+            }
+        }
+
+        @keyframes eye-flicker {
+            0%, 100% { fill: var(--neon-red); opacity: 1; }
+            48% { fill: var(--neon-red); opacity: 1; }
+            50% { opacity: 0.3; }
+            52% { fill: var(--neon-red); opacity: 1; }
+            70% { fill: var(--neon-red); opacity: 1; }
+            71% { opacity: 0.5; }
+            73% { fill: var(--neon-red); opacity: 1; }
+        }
+
+        /* ── Rotating ring around skull ── */
+        .skull-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            transform: translate(-50%, -50%);
+            border: 1px dashed rgba(0, 255, 65, 0.2);
+            border-radius: 50%;
+            animation: rotate-ring 20s linear infinite;
+        }
+
+        .skull-ring::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        @keyframes rotate-ring {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* ── Title ── */
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            text-align: center;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: var(--neon-green);
+            text-shadow:
+                0 0 10px rgba(0, 255, 65, 0.8),
+                0 0 40px rgba(0, 255, 65, 0.4),
+                0 0 80px rgba(0, 255, 65, 0.2);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 8px;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            text-align: center;
+            opacity: 0.7;
+            margin-bottom: 35px;
+        }
+
+        /* ── Warning box ── */
+        .warning-box {
+            width: 100%;
+            border: 1px solid var(--neon-red);
+            background: rgba(255, 0, 64, 0.05);
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .warning-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-red), transparent);
+            animation: scan-line 3s linear infinite;
+        }
+
+        @keyframes scan-line {
+            from { left: -100%; }
+            to { left: 100%; }
+        }
+
+        .warning-box h3 {
+            color: var(--neon-red);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        .warning-box p {
+            font-size: 0.8rem;
+            line-height: 1.6;
+            color: rgba(255, 0, 64, 0.7);
+        }
+
+        /* ── Info panels ── */
+        .panels {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            border: 1px solid var(--border-green);
+            background: var(--panel-bg);
+            padding: 20px;
+            position: relative;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .panel:hover {
+            border-color: rgba(0, 255, 65, 0.4);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.08), inset 0 0 20px rgba(0, 255, 65, 0.03);
+        }
+
+        .panel::before {
+            content: attr(data-label);
+            position: absolute;
+            top: -9px;
+            left: 15px;
+            background: var(--dark-bg);
+            padding: 0 8px;
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--neon-cyan);
+        }
+
+        .panel h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            color: var(--neon-green);
+        }
+
+        .panel ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .panel ul li {
+            font-size: 0.78rem;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel ul li:last-child {
+            border-bottom: none;
+        }
+
+        .panel ul li .label {
+            color: rgba(0, 255, 65, 0.5);
+        }
+
+        .panel ul li .value {
+            color: var(--neon-green);
+        }
+
+        .value.active {
+            color: var(--neon-green);
+            text-shadow: 0 0 8px rgba(0, 255, 65, 0.5);
+        }
+
+        .value.locked {
+            color: var(--neon-red);
+            text-shadow: 0 0 8px rgba(255, 0, 64, 0.5);
+        }
+
+        /* ── Terminal log ── */
+        .terminal {
+            width: 100%;
+            border: 1px solid var(--border-green);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            font-size: 0.75rem;
+            line-height: 1.8;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .terminal .line {
+            opacity: 0;
+            animation: type-in 0.3s forwards;
+        }
+
+        .terminal .line .prompt {
+            color: var(--neon-cyan);
+        }
+
+        .terminal .line .cmd {
+            color: var(--neon-green);
+        }
+
+        .terminal .line .error {
+            color: var(--neon-red);
+        }
+
+        .terminal .line .info {
+            color: rgba(0, 255, 65, 0.5);
+        }
+
+        @keyframes type-in {
+            from { opacity: 0; transform: translateX(-5px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .terminal .line:nth-child(1) { animation-delay: 0.5s; }
+        .terminal .line:nth-child(2) { animation-delay: 1.0s; }
+        .terminal .line:nth-child(3) { animation-delay: 1.5s; }
+        .terminal .line:nth-child(4) { animation-delay: 2.0s; }
+        .terminal .line:nth-child(5) { animation-delay: 2.5s; }
+        .terminal .line:nth-child(6) { animation-delay: 3.0s; }
+        .terminal .line:nth-child(7) { animation-delay: 3.5s; }
+        .terminal .line:nth-child(8) { animation-delay: 4.0s; }
+        .terminal .line:nth-child(9) { animation-delay: 4.5s; }
+        .terminal .line:nth-child(10) { animation-delay: 5.0s; }
+
+        /* ── Honeypot fake login ── */
+        .honeypot-section {
+            width: 100%;
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            background: rgba(0, 240, 255, 0.02);
+            padding: 25px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .honeypot-section h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 4px;
+            color: var(--neon-cyan);
+            margin-bottom: 20px;
+        }
+
+        .fake-form {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .fake-form input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            color: var(--neon-cyan);
+            padding: 10px 15px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            outline: none;
+            width: 200px;
+            transition: border-color 0.3s;
+        }
+
+        .fake-form input::placeholder {
+            color: rgba(0, 240, 255, 0.3);
+        }
+
+        .fake-form input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+        }
+
+        .fake-form button {
+            background: transparent;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            padding: 10px 25px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .fake-form button:hover {
+            background: rgba(255, 0, 64, 0.1);
+            box-shadow: 0 0 20px rgba(255, 0, 64, 0.2);
+        }
+
+        .honeypot-msg {
+            margin-top: 15px;
+            font-size: 0.75rem;
+            color: var(--neon-red);
+            min-height: 1.2em;
+        }
+
+        /* ── Footer ── */
+        .footer {
+            width: 100%;
+            text-align: center;
+            padding: 20px;
+            border-top: 1px solid var(--border-green);
+            font-size: 0.7rem;
+            color: rgba(0, 255, 65, 0.3);
+            letter-spacing: 2px;
+        }
+
+        .footer .server-name {
+            color: var(--neon-green);
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* ── Glitch effect on title ── */
+        .glitch {
+            position: relative;
+        }
+
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch::before {
+            animation: glitch-1 2.5s infinite linear alternate-reverse;
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+            color: var(--neon-cyan);
+            opacity: 0.8;
+        }
+
+        .glitch::after {
+            animation: glitch-2 3s infinite linear alternate-reverse;
+            clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+            color: var(--neon-red);
+            opacity: 0.8;
+        }
+
+        @keyframes glitch-1 {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 2px); }
+            40% { transform: translate(3px, -2px); }
+            60% { transform: translate(-2px, 1px); }
+            80% { transform: translate(2px, -1px); }
+            100% { transform: translate(0); }
+        }
+
+        @keyframes glitch-2 {
+            0% { transform: translate(0); }
+            25% { transform: translate(2px, -2px); }
+            50% { transform: translate(-3px, 1px); }
+            75% { transform: translate(1px, 2px); }
+            100% { transform: translate(0); }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            .top-bar {
+                flex-direction: column;
+                gap: 5px;
+                text-align: center;
+            }
+            .skull-svg {
+                width: 110px;
+                height: 110px;
+            }
+            .skull-ring {
+                width: 150px;
+                height: 150px;
+            }
+            .panels {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Anti-inspect: disable text selection and drag ── */
+        body, body * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        body img, body svg {
+            -webkit-user-drag: none;
+            -khtml-user-drag: none;
+            -moz-user-drag: none;
+            pointer-events: none;
+        }
+        .fake-form input, .fake-form button {
+            -webkit-user-select: auto;
+            -moz-user-select: auto;
+            user-select: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Scanline overlay -->
+    <div class="scanlines"></div>
+
+    <!-- Matrix rain canvas -->
+    <canvas class="matrix-bg" id="matrixCanvas"></canvas>
+
+    <div class="container">
+
+        <!-- Top status bar -->
+        <div class="top-bar">
+            <span>ICICAF DEFENSE SYSTEM v4.2.1</span>
+            <span id="datetime"></span>
+            <span class="status">MONITORING ACTIVE</span>
+        </div>
+
+        <!-- Skull SVG -->
+        <div class="skull-container">
+            <div class="skull-ring"></div>
+            <svg class="skull-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+                <!-- Cranium (rounded top) -->
+                <path class="skull-fill skull-outline" d="
+                    M100 12
+                    C 52 12, 22 52, 22 88
+                    C 22 110, 28 126, 40 138
+                    L 38 148
+                    C 36 152, 38 156, 42 158
+                    L 42 158
+                    C 44 162, 46 164, 50 164
+                    L 50 164
+                    L 56 158
+                    L 56 148
+                    C 62 152, 72 155, 82 156
+                    L 82 170
+                    L 118 170
+                    L 118 156
+                    C 128 155, 138 152, 144 148
+                    L 144 158
+                    L 150 164
+                    C 154 164, 156 162, 158 158
+                    C 162 156, 164 152, 162 148
+                    L 160 138
+                    C 172 126, 178 110, 178 88
+                    C 178 52, 148 12, 100 12 Z
+                "/>
+                <!-- Temporal bone details -->
+                <path class="skull-outline" d="M32 100 C 28 108, 30 118, 38 126" style="fill:none; opacity:0.4;"/>
+                <path class="skull-outline" d="M168 100 C 172 108, 170 118, 162 126" style="fill:none; opacity:0.4;"/>
+                <!-- Brow ridge -->
+                <path class="skull-outline" d="M48 72 C 60 65, 75 68, 82 72" style="fill:none; stroke-width:2.5;"/>
+                <path class="skull-outline" d="M118 72 C 125 68, 140 65, 152 72" style="fill:none; stroke-width:2.5;"/>
+                <!-- Left eye socket -->
+                <path class="eye" d="
+                    M55 82 C 55 72, 65 65, 75 66
+                    C 85 67, 90 75, 90 84
+                    C 90 94, 83 100, 73 100
+                    C 62 100, 55 93, 55 82 Z
+                "/>
+                <!-- Right eye socket -->
+                <path class="eye" d="
+                    M110 82 C 110 72, 120 65, 130 66
+                    C 140 67, 145 75, 145 84
+                    C 145 94, 138 100, 128 100
+                    C 117 100, 110 93, 110 82 Z
+                "/>
+                <!-- Nasal cavity -->
+                <path class="skull-outline" d="
+                    M93 102 L 89 120 C 89 126, 94 130, 100 130
+                    C 106 130, 111 126, 111 120 L 107 102
+                " style="fill: rgba(0,255,65,0.03);"/>
+                <line class="skull-outline" x1="100" y1="112" x2="100" y2="128" style="opacity:0.5;"/>
+                <!-- Cheekbones -->
+                <path class="skull-outline" d="M42 95 C 45 105, 52 112, 62 115" style="fill:none; opacity:0.3;"/>
+                <path class="skull-outline" d="M158 95 C 155 105, 148 112, 138 115" style="fill:none; opacity:0.3;"/>
+                <!-- Upper jaw / Maxilla -->
+                <path class="skull-outline" d="M70 140 C 80 145, 90 147, 100 147 C 110 147, 120 145, 130 140" style="fill:none;"/>
+                <!-- Teeth - upper row -->
+                <rect class="skull-outline" x="74" y="140" width="7" height="12" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="83" y="139" width="7" height="13" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="92" y="138" width="7" height="14" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="101" y="138" width="7" height="14" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="110" y="139" width="7" height="13" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="119" y="140" width="7" height="12" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <!-- Teeth - lower row -->
+                <rect class="skull-outline" x="76" y="155" width="6" height="11" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="84" y="155" width="7" height="12" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="93" y="155" width="7" height="13" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="102" y="155" width="7" height="13" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="111" y="155" width="7" height="12" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <rect class="skull-outline" x="120" y="155" width="6" height="11" rx="1" style="fill:rgba(0,255,65,0.06);"/>
+                <!-- Mandible / Lower jaw -->
+                <path class="skull-fill skull-outline" d="
+                    M82 155 C 82 158, 80 162, 76 168
+                    C 74 172, 72 176, 74 180
+                    C 76 184, 82 186, 90 186
+                    L 110 186
+                    C 118 186, 124 184, 126 180
+                    C 128 176, 126 172, 124 168
+                    C 120 162, 118 158, 118 155
+                " style="fill:rgba(0,255,65,0.03);"/>
+                <!-- Jaw joint lines -->
+                <path class="skull-outline" d="M82 155 L 78 148" style="opacity:0.3;"/>
+                <path class="skull-outline" d="M118 155 L 122 148" style="opacity:0.3;"/>
+                <!-- Cranial suture lines -->
+                <path class="skull-outline" d="M100 12 C 98 30, 102 30, 100 48 C 98 56, 102 56, 100 64" style="fill:none; opacity:0.15; stroke-dasharray:3,3;"/>
+                <path class="skull-outline" d="M60 40 C 70 42, 72 38, 80 40 C 88 42, 90 38, 100 40" style="fill:none; opacity:0.15; stroke-dasharray:3,3;"/>
+                <path class="skull-outline" d="M140 40 C 130 42, 128 38, 120 40 C 112 42, 110 38, 100 40" style="fill:none; opacity:0.15; stroke-dasharray:3,3;"/>
+            </svg>
+        </div>
+
+        <!-- Title -->
+        <h1 class="title glitch" data-text="ACCESS DENIED">ACCESS DENIED</h1>
+        <p class="subtitle">Raspberry Pi Secure Server</p>
+
+        <!-- Warning -->
+        <div class="warning-box">
+            <h3>&#9888; SECURITY WARNING</h3>
+            <p>
+                This system is protected by ICICAF Defense Protocol. All connection attempts
+                are logged, fingerprinted, and traced. Unauthorized access will be prosecuted
+                under applicable cybercrime legislation. Your IP, headers, and session data
+                have been recorded.
+            </p>
+        </div>
+
+        <!-- Info panels -->
+        <div class="panels">
+            <div class="panel" data-label="System">
+                <h4>Server Status</h4>
+                <ul>
+                    <li>
+                        <span class="label">Host</span>
+                        <span class="value">RaspberryPi-ICICAF</span>
+                    </li>
+                    <li>
+                        <span class="label">Firewall</span>
+                        <span class="value active">ACTIVE</span>
+                    </li>
+                    <li>
+                        <span class="label">IDS/IPS</span>
+                        <span class="value active">ENGAGED</span>
+                    </li>
+                    <li>
+                        <span class="label">SSH</span>
+                        <span class="value locked">LOCKED</span>
+                    </li>
+                    <li>
+                        <span class="label">Uptime</span>
+                        <span class="value" id="uptime">calculating...</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="panel" data-label="Threats">
+                <h4>Threat Monitor</h4>
+                <ul>
+                    <li>
+                        <span class="label">Blocked Today</span>
+                        <span class="value locked" id="blocked">0</span>
+                    </li>
+                    <li>
+                        <span class="label">Port Scans</span>
+                        <span class="value locked" id="portscans">0</span>
+                    </li>
+                    <li>
+                        <span class="label">Brute Force</span>
+                        <span class="value locked" id="bruteforce">0</span>
+                    </li>
+                    <li>
+                        <span class="label">Threat Level</span>
+                        <span class="value active" id="threatlevel">LOW</span>
+                    </li>
+                    <li>
+                        <span class="label">Your IP</span>
+                        <span class="value" id="visitorip">detecting...</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Terminal log -->
+        <div class="terminal" id="terminal">
+            <div class="line"><span class="prompt">root@icicaf:~#</span> <span class="cmd">systemctl status firewall</span></div>
+            <div class="line"><span class="info">[OK] iptables: all chains loaded - 247 rules active</span></div>
+            <div class="line"><span class="prompt">root@icicaf:~#</span> <span class="cmd">fail2ban-client status</span></div>
+            <div class="line"><span class="info">[OK] 3 jails active | 12 IPs banned in last 24h</span></div>
+            <div class="line"><span class="prompt">root@icicaf:~#</span> <span class="cmd">detect-intrusion --scan</span></div>
+            <div class="line"><span class="info">[SCAN] Analyzing incoming traffic patterns...</span></div>
+            <div class="line"><span class="error">[ALERT] New connection detected - logging session data</span></div>
+            <div class="line"><span class="prompt">root@icicaf:~#</span> <span class="cmd">trace-visitor --fingerprint</span></div>
+            <div class="line"><span class="error">[TRACED] Visitor fingerprint captured and stored</span></div>
+            <div class="line"><span class="info">[SYS] All defense systems nominal. Monitoring continues...</span></div>
+        </div>
+
+        <!-- Honeypot fake login -->
+        <div class="honeypot-section">
+            <h3>&#128274; Authentication Required</h3>
+            <div class="fake-form">
+                <input type="text" id="fakeUser" placeholder="username" autocomplete="off">
+                <input type="password" id="fakePass" placeholder="password" autocomplete="off">
+                <button id="fakeLogin">AUTHENTICATE</button>
+            </div>
+            <p class="honeypot-msg" id="honeypotMsg"></p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><span class="server-name">ICICAF</span> &mdash; Raspberry Pi Defense Node</p>
+            <p style="margin-top:5px;">All activity monitored &bull; Unauthorized access prohibited</p>
+        </div>
+
+    </div>
+
+    <script>
+        // ── Anti-DevTools Protection ──
+        (function() {
+            // Block right-click context menu
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+            });
+
+            // Block keyboard shortcuts for DevTools
+            document.addEventListener('keydown', function(e) {
+                // F12
+                if (e.key === 'F12') { e.preventDefault(); e.stopPropagation(); _logBlock(); return false; }
+                // Ctrl+Shift+I/J/C (DevTools panels)
+                if (e.ctrlKey && e.shiftKey && ['I','i','J','j','C','c'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); _logBlock(); return false; }
+                // Ctrl+U (View Source) / Ctrl+S (Save)
+                if (e.ctrlKey && ['u','U','s','S'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); _logBlock(); return false; }
+            });
+
+            function _logBlock() {
+                var terminal = document.getElementById('terminal');
+                var line = document.createElement('div');
+                line.className = 'line';
+                line.style.opacity = '1';
+                line.innerHTML = '<span class="error">[BLOCKED] DevTools access attempt detected and logged</span>';
+                terminal.appendChild(line);
+                terminal.scrollTop = terminal.scrollHeight;
+            }
+
+            // Detect DevTools open via window size difference
+            var threshold = 170;
+            setInterval(function() {
+                var widthDiff = window.outerWidth - window.innerWidth > threshold;
+                var heightDiff = window.outerHeight - window.innerHeight > threshold;
+                if (widthDiff || heightDiff) {
+                    document.title = '\u26a0 INTRUSION DETECTED';
+                    document.body.innerHTML = '<div style="background:#0a0a0f;color:#ff0040;display:flex;align-items:center;justify-content:center;height:100vh;font-family:monospace;text-align:center"><div><h1 style="font-size:3rem">\u26a0 INTRUSION DETECTED</h1><p style="margin-top:20px;color:#00ff41">DevTools access is forbidden. Session terminated. Your data has been logged.</p></div></div>';
+                }
+            }, 1000);
+
+            // Detect console.log inspection (triggers when DevTools console is open)
+            var trapImg = new Image();
+            Object.defineProperty(trapImg, 'id', {
+                get: function() {
+                    document.title = '\u26a0 CONSOLE DETECTED';
+                    throw new Error('[ICICAF] Console access detected');
+                }
+            });
+            setInterval(function() { console.log(trapImg); }, 2000);
+        })();
+
+        // ── Matrix rain ──
+        (function() {
+            const canvas = document.getElementById('matrixCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*<>{}[]!?/\\|~^';
+            const fontSize = 14;
+            const columns = Math.floor(canvas.width / fontSize);
+            const drops = Array(columns).fill(1);
+
+            function drawMatrix() {
+                ctx.fillStyle = 'rgba(10, 10, 15, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00ff41';
+                ctx.font = fontSize + 'px monospace';
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+            setInterval(drawMatrix, 50);
+
+            window.addEventListener('resize', function() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        })();
+
+        // ── Date/time updater ──
+        function updateDateTime() {
+            const now = new Date();
+            const str = now.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+            document.getElementById('datetime').textContent = str;
+        }
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        // ── Fake uptime ──
+        const startTime = Date.now() - (Math.random() * 86400000 * 30 + 86400000 * 5);
+        function updateUptime() {
+            const diff = Date.now() - startTime;
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            document.getElementById('uptime').textContent = days + 'd ' + hours + 'h ' + mins + 'm';
+        }
+        updateUptime();
+        setInterval(updateUptime, 60000);
+
+        // ── Threat counters ──
+        function animateCounter(id, max) {
+            let current = 0;
+            const target = Math.floor(Math.random() * max) + Math.floor(max * 0.3);
+            const el = document.getElementById(id);
+            const step = Math.max(1, Math.floor(target / 40));
+            const interval = setInterval(function() {
+                current += step;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(interval);
+                }
+                el.textContent = current.toLocaleString();
+            }, 60);
+        }
+        setTimeout(function() { animateCounter('blocked', 500); }, 1000);
+        setTimeout(function() { animateCounter('portscans', 150); }, 1500);
+        setTimeout(function() { animateCounter('bruteforce', 80); }, 2000);
+
+        // ── Visitor IP (real) ──
+        (function() {
+            const ipEl = document.getElementById('visitorip');
+            fetch('https://api.ipify.org?format=json')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    ipEl.textContent = data.ip;
+                    // Add to terminal
+                    const terminal = document.getElementById('terminal');
+                    const line = document.createElement('div');
+                    line.className = 'line';
+                    line.style.opacity = '1';
+                    line.innerHTML = '<span class="error">[TRACED] Visitor IP identified: ' + data.ip + ' — geolocation logged</span>';
+                    terminal.appendChild(line);
+                    terminal.scrollTop = terminal.scrollHeight;
+                })
+                .catch(function() {
+                    ipEl.textContent = 'HIDDEN (VPN?)';
+                });
+        })();
+
+        // ── Honeypot fake login ──
+        const messages = [
+            'ACCESS DENIED - Credentials logged',
+            'AUTHENTICATION FAILED - Session fingerprinted',
+            'INVALID CREDENTIALS - IP flagged for review',
+            'REJECTED - Attempt #' + (Math.floor(Math.random() * 50) + 10) + ' recorded',
+            'DENIED - Honeypot trap triggered. Data captured.',
+            'FAILED - Your attempt has been forwarded to CERT'
+        ];
+
+        document.getElementById('fakeLogin').addEventListener('click', function() {
+            const msg = messages[Math.floor(Math.random() * messages.length)];
+            const el = document.getElementById('honeypotMsg');
+            el.textContent = '> ' + msg;
+            el.style.animation = 'none';
+            void el.offsetHeight;
+            el.style.animation = 'blink 0.15s 3';
+
+            // Add to terminal
+            const terminal = document.getElementById('terminal');
+            const newLine = document.createElement('div');
+            newLine.className = 'line';
+            newLine.style.opacity = '1';
+            const user = document.getElementById('fakeUser').value || 'anonymous';
+            newLine.innerHTML = '<span class="error">[HONEYPOT] Login attempt by "' +
+                user.replace(/</g, '&lt;').replace(/>/g, '&gt;') +
+                '" - credentials captured and logged</span>';
+            terminal.appendChild(newLine);
+            terminal.scrollTop = terminal.scrollHeight;
+        });
+
+        // ── Periodic terminal messages ──
+        const autoMessages = [
+            '<span class="info">[SCAN] Network perimeter check: OK</span>',
+            '<span class="info">[SYS] Memory: 412MB/1024MB | CPU: 23% | Temp: 48.2°C</span>',
+            '<span class="error">[BLOCK] Suspicious packet dropped from port 443</span>',
+            '<span class="info">[IDS] Signature database updated: 14,832 rules</span>',
+            '<span class="error">[ALERT] Potential SQL injection attempt neutralized</span>',
+            '<span class="info">[LOG] Session data archived to /var/log/icicaf/</span>',
+            '<span class="error">[BLOCK] Unauthorized SSH attempt blocked</span>',
+            '<span class="info">[CRYPTO] TLS handshake verified - certificate valid</span>'
+        ];
+
+        setInterval(function() {
+            const terminal = document.getElementById('terminal');
+            const newLine = document.createElement('div');
+            newLine.className = 'line';
+            newLine.style.opacity = '1';
+            newLine.innerHTML = autoMessages[Math.floor(Math.random() * autoMessages.length)];
+            terminal.appendChild(newLine);
+            terminal.scrollTop = terminal.scrollHeight;
+
+            // Keep terminal from growing too large
+            while (terminal.children.length > 50) {
+                terminal.removeChild(terminal.firstChild);
+            }
+        }, 5000);
+    </script>
+
+</body>
+</html>
